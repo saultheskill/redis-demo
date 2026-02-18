@@ -166,7 +166,7 @@ public class CacheBreakdownDemoService {
                     // 内部逻辑：
                     // - 第一个获取锁的线程：查缓存(未命中) → 获取锁 → 查数据库 → 重建缓存 → 释放锁
                     // - 其他9个线程：查缓存(未命中) → 获取锁失败 → 等待100ms → 重试 → 命中缓存
-                    String result = getWithMutexLock("product:100", dbQueries);
+                    String result = getWithMutexLock("product:100", dbQueries, threadNum);
                     log.info("  [线程{}] 获取结果: {}", threadNum,
                             result.length() > 30 ? result.substring(0, 30) + "..." : result);
                 } catch (Exception e) {
@@ -204,9 +204,10 @@ public class CacheBreakdownDemoService {
      *
      * @param key          缓存key (如 "product:100")
      * @param dbQueries    数据库查询计数器(用于统计实际查询次数)
+     * @param threadNum    线程编号(用于日志追踪)
      * @return             查询结果(从缓存或数据库获取)
      */
-    private String getWithMutexLock(String key, AtomicInteger dbQueries) {
+    private String getWithMutexLock(String key, AtomicInteger dbQueries, int threadNum) {
         // 从连接池获取Jedis连接，try-with-resources自动关闭
         try (Jedis jedis = jedisPool.getResource()) {
 
@@ -231,11 +232,11 @@ public class CacheBreakdownDemoService {
             if (!locked) {
                 // 获取锁失败，说明其他线程正在查询数据库并重建缓存
                 // 当前线程需要等待一段时间后重试
-                log.info("    [互斥锁] 获取锁失败，等待后重试...");
+                log.info("    [线程{}][互斥锁] 获取锁失败，等待后重试...", threadNum);
                 sleep(100);  // 休眠100ms，给重建线程留出时间
                 // 递归调用自己，重新走"查缓存"流程
                 // 此时其他线程可能已完成缓存重建，下次就能命中缓存
-                return getWithMutexLock(key, dbQueries);
+                return getWithMutexLock(key, dbQueries, threadNum);
             }
 
             // ========== 获取锁成功 ==========
@@ -256,7 +257,7 @@ public class CacheBreakdownDemoService {
 
                 // ========== 第4步：查询数据库并重建缓存 ==========
                 // 只有获取锁且缓存确实不存在的线程，才会执行到这里
-                log.info("    [互斥锁] 获取锁成功，查询数据库...");
+                log.info("    [线程{}][互斥锁] 获取锁成功，查询数据库...", threadNum);
                 // 计数器+1，用于统计(10个并发中只有1次会执行这里)
                 dbQueries.incrementAndGet();
                 // 查询数据库(模拟耗时200ms)
