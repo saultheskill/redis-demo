@@ -1,0 +1,43 @@
+spring:
+  application:
+    name: redis-demo
+
+  # MySQL 配置
+  datasource:
+    url: jdbc:mysql://mysql:3306/testdb?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true&useUnicode=true&characterEncoding=UTF-8
+    username: root
+    password: root123
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+# Redis 配置
+redis:
+  host: redis
+  port: 6379
+  password: redis123
+  timeout: 2000
+  pool:
+    max-total: 10
+    max-idle: 5
+    min-idle: 1
+
+# 布隆过滤器配置
+bloom-filter:
+  # 预计插入元素数量
+  expected-insertions: 10000
+  # 误判率 (0.01 = 1%)
+  false-positive-probability: 0.01
+
+# 缓存配置
+cache:
+  # 正常数据过期时间（秒）
+  ttl-normal: 300
+  # 空值缓存过期时间（秒）
+  ttl-null: 60
+  # 缓存Key前缀
+  key-prefix: "user:"
+
+# 日志配置
+logging:
+  level:
+    com.example: INFO
+    org.springframework.jdbc: DEBUG
