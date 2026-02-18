@@ -105,7 +105,8 @@ java-workspace/redis-demo/
 │   │   │   └── MenuService.java                   # 交互式菜单服务
 │   │   └── service/
 │   │       ├── CachePenetrationDemoService.java   # 缓存穿透演示服务
-│   │       └── CacheBreakdownDemoService.java     # 缓存击穿演示服务
+│   │       ├── CacheBreakdownDemoService.java     # 缓存击穿演示服务
+│   │       └── CacheAvalancheDemoService.java     # 缓存雪崩演示服务
 │   └── resources/
 │       └── application.yml          # 所有配置集中管理
 ```
@@ -134,7 +135,10 @@ java-workspace/redis-demo/
 ║   [2] 缓存击穿演示 (Cache Breakdown)                     ║
 ║       热点key过期，大量并发请求打到数据库                 ║
 ║                                                          ║
-║   [3] 运行所有演示                                       ║
+║   [3] 缓存雪崩演示 (Cache Avalanche)                     ║
+║       大量缓存同时过期，数据库压力剧增                    ║
+║                                                          ║
+║   [4] 运行所有演示                                       ║
 ║                                                          ║
 ║   [0] 退出程序                                           ║
 ║                                                          ║
@@ -181,6 +185,7 @@ cache:
 |---------|-------------|----------|
 | **Cache Penetration** | Query non-existent keys, bypass cache to attack DB | Bloom Filter + Cache null values |
 | **Cache Breakdown** | Hot key expires, concurrent requests hit DB | Mutex lock / Logical expiration |
+| **Cache Avalanche** | Many keys expire simultaneously, DB overloaded | Random TTL / Multi-level cache |
 
 ### Three-Layer Cache Defense Architecture
 
@@ -234,6 +239,14 @@ cache:
   - No protection: All requests hit database
   - Mutex lock: Only one thread queries database, others wait
   - Logical expiration: Returns stale data immediately, async rebuild
+
+**CacheAvalancheDemoService.java**
+- Demonstrates cache avalanche (mass expiration) problem
+- Simulates 20 caches expiring simultaneously with 20 concurrent requests
+- Implements three solutions:
+  - No protection: All 20 requests hit database
+  - Random TTL: Distributes expiration time to reduce pressure
+  - Multi-level cache: Local cache + Redis + DB
 
 **MenuService.java**
 - Interactive menu for selecting demos

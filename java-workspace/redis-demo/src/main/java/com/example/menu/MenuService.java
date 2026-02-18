@@ -1,5 +1,6 @@
 package com.example.menu;
 
+import com.example.service.CacheAvalancheDemoService;
 import com.example.service.CacheBreakdownDemoService;
 import com.example.service.CachePenetrationDemoService;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,7 @@ public class MenuService {
 
     private final CachePenetrationDemoService cachePenetrationDemoService;
     private final CacheBreakdownDemoService cacheBreakdownDemoService;
+    private final CacheAvalancheDemoService cacheAvalancheDemoService;
 
     public void showMenu() {
         Scanner scanner = new Scanner(System.in);
@@ -42,6 +44,9 @@ public class MenuService {
                     cacheBreakdownDemoService.run();
                     break;
                 case "3":
+                    cacheAvalancheDemoService.run();
+                    break;
+                case "4":
                     runAllDemos();
                     break;
                 case "0":
@@ -72,12 +77,15 @@ public class MenuService {
         System.out.println("║   [2] 缓存击穿演示 (Cache Breakdown)                     ║");
         System.out.println("║       热点key过期，大量并发请求打到数据库                 ║");
         System.out.println("║                                                          ║");
-        System.out.println("║   [3] 运行所有演示                                       ║");
+        System.out.println("║   [3] 缓存雪崩演示 (Cache Avalanche)                     ║");
+        System.out.println("║       大量缓存同时过期，数据库压力剧增                    ║");
+        System.out.println("║                                                          ║");
+        System.out.println("║   [4] 运行所有演示                                       ║");
         System.out.println("║                                                          ║");
         System.out.println("║   [0] 退出程序                                           ║");
         System.out.println("║                                                          ║");
         System.out.println("╚══════════════════════════════════════════════════════════╝");
-        System.out.print("\n请输入选项 (0-3): ");
+        System.out.print("\n请输入选项 (0-4): ");
     }
 
     private void runAllDemos() {
@@ -89,5 +97,12 @@ public class MenuService {
         log.info("═══════════════════════════════════════════════════════════");
 
         cacheBreakdownDemoService.run();
+
+        log.info("\n");
+        log.info("═══════════════════════════════════════════════════════════");
+        log.info("                    下一个演示                             ");
+        log.info("═══════════════════════════════════════════════════════════");
+
+        cacheAvalancheDemoService.run();
     }
 }
