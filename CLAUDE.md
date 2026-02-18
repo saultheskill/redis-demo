@@ -79,6 +79,11 @@ mvn spring-boot:run
 
 # Via JAR
 java -jar target/redis-demo-1.0-SNAPSHOT.jar
+
+# Interactive mode (with menu selection)
+docker exec -it java-dev bash
+cd /workspace/redis-demo
+java -jar target/redis-demo-1.0-SNAPSHOT.jar
 ```
 
 ### Project Structure
@@ -96,8 +101,11 @@ java-workspace/redis-demo/
 │   │   │   └── CacheProperties.java               # @ConfigurationProperties 缓存配置
 │   │   ├── bloomfilter/
 │   │   │   └── RedisBloomFilter.java              # 布隆过滤器实现
+│   │   ├── menu/
+│   │   │   └── MenuService.java                   # 交互式菜单服务
 │   │   └── service/
-│   │       └── CachePenetrationDemoService.java   # 缓存穿透演示服务
+│   │       ├── CachePenetrationDemoService.java   # 缓存穿透演示服务
+│   │       └── CacheBreakdownDemoService.java     # 缓存击穿演示服务
 │   └── resources/
 │       └── application.yml          # 所有配置集中管理
 ```
@@ -110,6 +118,30 @@ java-workspace/redis-demo/
 - **mysql-connector-java 8.0.33** - MySQL JDBC driver
 - **lombok** - 代码简化
 - **guava 32.1.3-jre** - 布隆过滤器实现
+
+## Interactive Menu
+
+启动后显示交互式菜单：
+
+```
+╔══════════════════════════════════════════════════════════╗
+║            Redis 缓存问题演示系统                         ║
+╠══════════════════════════════════════════════════════════╣
+║                                                          ║
+║   [1] 缓存穿透演示 (Cache Penetration)                   ║
+║       查询不存在的数据，绕过缓存攻击数据库                ║
+║                                                          ║
+║   [2] 缓存击穿演示 (Cache Breakdown)                     ║
+║       热点key过期，大量并发请求打到数据库                 ║
+║                                                          ║
+║   [3] 运行所有演示                                       ║
+║                                                          ║
+║   [0] 退出程序                                           ║
+║                                                          ║
+╚══════════════════════════════════════════════════════════╝
+```
+
+非交互式环境自动运行所有演示。
 
 ## Configuration
 
@@ -142,6 +174,13 @@ cache:
 ```
 
 ## Architecture
+
+### Cache Problem Examples
+
+| Problem | Description | Solution |
+|---------|-------------|----------|
+| **Cache Penetration** | Query non-existent keys, bypass cache to attack DB | Bloom Filter + Cache null values |
+| **Cache Breakdown** | Hot key expires, concurrent requests hit DB | Mutex lock / Logical expiration |
 
 ### Three-Layer Cache Defense Architecture
 
@@ -182,6 +221,23 @@ cache:
 - Uses Guava's `BloomFilter<String>` with configurable expected insertions and false positive rate
 - `@PostConstruct` loads all user IDs from database at startup
 - `getUserWithBloomFilter()`: Implements the three-layer lookup logic
+
+**CachePenetrationDemoService.java**
+- Demonstrates cache penetration attack and defense using Bloom filter
+- Simulates 10 requests with non-existent IDs (10000-10009)
+- Compares database query counts with/without protection
+
+**CacheBreakdownDemoService.java**
+- Demonstrates cache breakdown (hotspot key expiration) problem
+- Simulates 10 concurrent requests when cache expires
+- Implements three solutions:
+  - No protection: All requests hit database
+  - Mutex lock: Only one thread queries database, others wait
+  - Logical expiration: Returns stale data immediately, async rebuild
+
+**MenuService.java**
+- Interactive menu for selecting demos
+- Auto-detects non-interactive environment and runs all demos
 
 **Configuration Properties**
 - `RedisProperties`: Maps `redis.*` from application.yml

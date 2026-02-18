@@ -1,6 +1,6 @@
 package com.example;
 
-import com.example.service.CachePenetrationDemoService;
+import com.example.menu.MenuService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
@@ -17,7 +17,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 @RequiredArgsConstructor
 public class RedisDemoApplication implements CommandLineRunner {
 
-    private final CachePenetrationDemoService demoService;
+    private final MenuService menuService;
 
     public static void main(String[] args) {
         SpringApplication.run(RedisDemoApplication.class, args);
@@ -27,13 +27,13 @@ public class RedisDemoApplication implements CommandLineRunner {
     public void run(String... args) {
         log.info("========== Spring Boot Redis MySQL 示例启动 ==========\n");
 
-        // 运行缓存穿透演示
-        demoService.run();
+        // 显示交互式菜单
+        menuService.showMenu();
 
         log.info("\n========================================");
-        log.info("所有测试完成！");
+        log.info("程序已退出");
 
-        // 演示完成后退出
+        // 退出应用
         System.exit(0);
     }
 }
